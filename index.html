@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SeaWatch — Accessible Marine Hazard & Gear Reporting</title>
+  <style>
+    :root {
+      /* High-contrast accessible color palette (WCAG AAA compliant) */
+      --bg-app: #07131f;
+      --bg-panel: #0d1f33;
+      --bg-card: #132a44;
+      --bg-input: #081523;
+      --border: #2c4c70;
+      --text-main: #f8fafc;
+      --text-muted: #cbd5e1;
+      --accent-primary: #38bdf8;
+      --accent-hover: #7dd3fc;
+      --danger: #f87171;
+      --danger-bg: #450a0a;
+      --warning: #fbbf24;
+      --warning-bg: #451a03;
+      --success: #4ade80;
+      --success-bg: #052e16;
+      --focus-ring: #fde047;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    :focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    .skip-link {
+      position: absolute;
+      top: -100px;
+      left: 16px;
+      background: var(--focus-ring);
+      color: #000;
+      font-weight: 800;
+      padding: 12px 20px;
+      border-radius: 6px;
+      z-index: 9999;
+      text-decoration: none;
+    }
+    .skip-link:focus {
+      top: 16px;
+    }
+
+    header {
+      background-color: var(--bg-panel);
+      border-bottom: 2px solid var(--border);
+      padding: 16px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.875rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid var(--success);
+    }
+
+    .status-badge.offline {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-color: var(--warning);
+    }
+
+    /* Endpoint Config Bar */
+    .endpoint-bar {
+      background: #091829;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.9rem;
+    }
+
+    .endpoint-bar label {
+      font-weight: 700;
+      color: var(--accent-primary);
+    }
+
+    .endpoint-bar input {
+      flex: 1;
+      min-width: 240px;
+      max-width: 520px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-family: monospace;
+      font-size: 0.9rem;
+      min-height: 44px;
+    }
+
+    /* Buttons (Minimum 48x48px touch targets for gloved/wet hands) */
+    button {
+      min-height: 48px;
+      padding: 10px 18px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: var(--accent-primary);
+      color: #031525;
+    }
+    .btn-primary:hover {
+      background-color: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background-color: #ef4444;
+      color: #ffffff;
+      font-size: 1.05rem;
+    }
+    .btn-danger:hover {
+      background-color: #dc2626;
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover {
+      background-color: #1c3b5e;
+    }
+
+    /* Centered Single-Column Main Container */
+    main {
+      width: 100%;
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Report Form Panel */
+    .report-panel {
+      background: var(--bg-panel);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+    }
+
+    .report-panel h2 {
+      font-size: 1.3rem;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .form-group {
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      margin-bottom: 18px;
+    }
+
+    legend {
+      font-weight: 700;
+      padding: 0 6px;
+    }
+
+    .radio-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .radio-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 2px solid var(--border);
+      padding: 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      min-height: 48px;
+      font-weight: 600;
+    }
+
+    .radio-option:has(input:checked) {
+      border-color: var(--accent-primary);
+      background: #0f2942;
+    }
+
+    input[type="radio"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent-primary);
+    }
+
+    label {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"], textarea {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 1rem;
+      min-height: 48px;
+      width: 100%;
+    }
+
+    .coords-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    /* Incident Feed */
+    .feed-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      min-height: 44px;
+      padding: 6px 14px;
+      font-size: 0.9rem;
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+    }
+
+    .filter-btn[aria-pressed="true"] {
+      background: var(--accent-primary);
+      color: #031525;
+      border-color: var(--accent-primary);
+    }
+
+    .report-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .report-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 6px solid var(--accent-primary);
+      border-radius: 8px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .report-card[data-severity="High"] { border-left-color: var(--danger); }
+    .report-card[data-severity="Medium"] { border-left-color: var(--warning); }
+    .report-card[data-severity="Low"] { border-left-color: var(--success); }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.8rem;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+    .badge-high { background: var(--danger-bg); color: var(--danger); border: 1px solid var(--danger); }
+    .badge-medium { background: var(--warning-bg); color: var(--warning); border: 1px solid var(--warning); }
+    .badge-low { background: var(--success-bg); color: var(--success); border: 1px solid var(--success); }
+
+    .meta-text {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--bg-card);
+      border: 2px solid var(--accent-primary);
+      color: var(--text-main);
+      padding: 16px 20px;
+      border-radius: 8px;
+      font-weight: 700;
+      max-width: 400px;
+      z-index: 9999;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.6);
+      display: none;
+    }
+    .toast.show {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <a href="#hazard-form" class="skip-link">Skip to hazard report form</a>
+
+  <!-- ARIA Live Region for Screen Reader Announcements -->
+  <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <header>
+    <div class="brand">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <circle cx="12" cy="12" r="4"></circle>
+        <line x1="4.93" y1="4.93" x2="9.17" y2="9.17"></line>
+        <line x1="14.83" y1="14.83" x2="19.07" y2="19.07"></line>
+        <line x1="14.83" y1="9.17" x2="19.07" y2="4.93"></line>
+        <line x1="4.93" y1="19.07" x2="9.17" y2="14.83"></line>
+      </svg>
+      <div>
+        <h1>SeaWatch Hazard Dispatch</h1>
+        <span class="meta-text">Marine Debris, Weather &amp; Lost Gear Reporting</span>
+      </div>
+    </div>
+
+    <div id="connection-status" class="status-badge" role="status">
+      <span aria-hidden="true">●</span> Online — Live Dispatch Active
+    </div>
+  </header>
+
+  <!-- Live Webhook / Backend Endpoint Configuration -->
+  <section class="endpoint-bar" aria-label="Dispatch server configuration">
+    <label for="webhook-url">Dispatch Webhook URL (POST JSON):</label>
+    <input 
+      type="url" 
+      id="webhook-url" 
+      value="https://httpbin.org/post" 
+      aria-describedby="webhook-help"
+    />
+    <span id="webhook-help" class="meta-text">
+      Sends live JSON payloads. Replace with your Supabase, Formspree, or Harbor API endpoint.
+    </span>
+  </section>
+
+  <main id="main-content">
+    <!-- Direct Accessible Report Form -->
+    <section class="report-panel" aria-labelledby="form-heading">
+      <h2 id="form-heading">Submit Marine Hazard Report</h2>
+
+      <form id="hazard-form">
+        <fieldset>
+          <legend>1. Hazard Category (Required)</legend>
+          <div class="radio-grid">
+            <label class="radio-option">
+              <input type="radio" name="category" value="Lost Net" required checked />
+              Lost / Ghost Net
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="category" value="Marine Debris" />
+              Marine Debris
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="category" value="Bad Weather" />
+              Bad Weather / Squall
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>2. Navigation Danger Severity (Required)</legend>
+          <div class="radio-grid">
+            <label class="radio-option">
+              <input type="radio" name="severity" value="High" required />
+              High (Prop/Hull Risk)
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="severity" value="Medium" checked />
+              Medium (Caution)
+            </label>
+            <label class="radio-option">
+              <input type="radio" name="severity" value="Low" />
+              Low (Advisory)
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="form-group">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;">
+            <label>3. GPS Coordinates (Decimal Degrees)</label>
+            <button type="button" id="get-gps-btn" class="btn-secondary" style="min-height: 44px; padding: 6px 14px;">
+              📍 Capture Vessel GPS
+            </button>
+          </div>
+          <div class="coords-row">
+            <div>
+              <label for="lat-input" class="meta-text">Latitude</label>
+              <input type="text" id="lat-input" name="lat" value="19.0988" required inputmode="decimal" />
+            </div>
+            <div>
+              <label for="lng-input" class="meta-text">Longitude</label>
+              <input type="text" id="lng-input" name="lng" value="72.8264" required inputmode="decimal" />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="vessel-input">4. Vessel Name or Call Sign (Optional)</label>
+          <input type="text" id="vessel-input" name="vessel" placeholder="e.g., FV Sagar Kanya / IND-MH-02" />
+        </div>
+
+        <div class="form-group">
+          <label for="notes-input">5. Hazard Description &amp; Drift Direction (Required)</label>
+          <textarea 
+            id="notes-input" 
+            name="notes" 
+            rows="3" 
+            required 
+            placeholder="Describe size, buoy markers, wind knots, or drift direction..."
+          ></textarea>
+        </div>
+
+        <button type="submit" id="submit-btn" class="btn-danger" style="width: 100%;">
+          Transmit Hazard Report
+        </button>
+      </form>
+    </section>
+
+    <!-- Active Hazard Log -->
+    <section class="feed-section" aria-labelledby="feed-heading">
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+        <h2 id="feed-heading" style="font-size: 1.25rem;">Transmitted Hazard Log (<span id="report-count">0</span>)</h2>
+        <button type="button" id="sync-queue-btn" class="btn-secondary" style="display: none;">
+          Sync Offline Queue
+        </button>
+      </div>
+
+      <div class="filter-group" role="group" aria-label="Filter hazards by category">
+        <button type="button" class="filter-btn" data-filter="ALL" aria-pressed="true">All</button>
+        <button type="button" class="filter-btn" data-filter="Lost Net" aria-pressed="false">Lost Nets</button>
+        <button type="button" class="filter-btn" data-filter="Marine Debris" aria-pressed="false">Debris</button>
+        <button type="button" class="filter-btn" data-filter="Bad Weather" aria-pressed="false">Weather</button>
+      </div>
+
+      <ul id="report-list" class="report-list" aria-label="List of reported marine hazards">
+        <!-- Populated dynamically -->
+      </ul>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const INITIAL_REPORTS = [
+      {
+        id: 'rep-101',
+        category: 'Lost Net',
+        severity: 'High',
+        lat: 19.0950,
+        lng: 72.7950,
+        vessel: 'FV Matsya Priya',
+        notes: 'Large green trawl net tangled around floating timber, drifting SE at 1.5 knots.',
+        timestamp: new Date(Date.now() - 3600000).toISOString(),
+        confirmations: 3,
+        synced: true
+      },
+      {
+        id: 'rep-102',
+        category: 'Bad Weather',
+        severity: 'Medium',
+        lat: 19.1420,
+        lng: 72.7710,
+        vessel: 'FV Sea Hawk',
+        notes: 'Sudden squall line, 28-knot gusts from NW, visibility dropping below 0.5 NM.',
+        timestamp: new Date(Date.now() - 7200000).toISOString(),
+        confirmations: 5,
+        synced: true
+      },
+      {
+        id: 'rep-103',
+        category: 'Marine Debris',
+        severity: 'High',
+        lat: 19.0510,
+        lng: 72.8020,
+        vessel: 'Harbor Patrol 4',
+        notes: 'Partially submerged 20ft shipping container corner barely visible at surface.',
+        timestamp: new Date(Date.now() - 10800000).toISOString(),
+        confirmations: 2,
+        synced: true
+      }
+    ];
+
+    let reports = JSON.parse(localStorage.getItem('seawatch_reports')) || INITIAL_REPORTS;
+    let activeFilter = 'ALL';
+
+    function announce(message) {
+      const announcer = document.getElementById('sr-announcer');
+      announcer.textContent = '';
+      setTimeout(() => { announcer.textContent = message; }, 50);
+
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 5000);
+    }
+
+    function saveReports() {
+      localStorage.setItem('seawatch_reports', JSON.stringify(reports));
+      updateSyncButton();
+    }
+
+    function render() {
+      const listEl = document.getElementById('report-list');
+      listEl.innerHTML = '';
+
+      const filtered = activeFilter === 'ALL'
+        ? reports
+        : reports.filter(r => r.category === activeFilter);
+
+      document.getElementById('report-count').textContent = filtered.length;
+
+      filtered.forEach(report => {
+        const li = document.createElement('li');
+        li.className = 'report-card';
+        li.dataset.severity = report.severity;
+
+        const badgeClass = report.severity === 'High' ? 'badge-high' : report.severity === 'Medium' ? 'badge-medium' : 'badge-low';
+        const syncBadge = report.synced
+          ? `<span class="meta-text" title="Transmitted to dispatch server">✓ Dispatched</span>`
+          : `<span style="color: var(--warning); font-weight:700;">⏳ Queued Offline</span>`;
+
+        li.innerHTML = `
+          <div class="card-header">
+            <div>
+              <strong style="font-size: 1.05rem;">${report.category}</strong>
+              <div class="meta-text">GPS: ${Number(report.lat).toFixed(4)}° N, ${Number(report.lng).toFixed(4)}° E</div>
+            </div>
+            <span class="badge ${badgeClass}">${report.severity} Risk</span>
+          </div>
+          <p>${report.notes}</p>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-top:4px;">
+            <span class="meta-text">By: ${report.vessel || 'Anonymous'} • ${syncBadge}</span>
+            <button type="button" class="btn-secondary confirm-btn" data-id="${report.id}" aria-label="Confirm hazard still present, currently ${report.confirmations} confirmations" style="min-height:44px; padding:6px 12px; font-size:0.9rem;">
+              Confirm Sighting (${report.confirmations})
+            </button>
+          </div>
+        `;
+        listEl.appendChild(li);
+      });
+
+      document.querySelectorAll('.confirm-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = reports.find(r => r.id === btn.dataset.id);
+          if (target) {
+            target.confirmations += 1;
+            saveReports();
+            render();
+            announce(`Confirmed ${target.category} hazard. Total confirmations: ${target.confirmations}.`);
+          }
+        });
+      });
+    }
+
+    async function transmitReport(report) {
+      const endpoint = document.getElementById('webhook-url').value.trim();
+      if (!endpoint) return false;
+
+      try {
+        const response = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+          },
+          body: JSON.stringify({
+            source: 'SeaWatch-Marine-Portal',
+            ...report
+          })
+        });
+
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return true;
+      } catch (err) {
+        console.warn('Transmission failed, storing in offline queue:', err);
+        return false;
+      }
+    }
+
+    async function syncOfflineReports() {
+      const unsynced = reports.filter(r => !r.synced);
+      if (unsynced.length === 0) return;
+
+      let syncedCount = 0;
+      for (const item of unsynced) {
+        const ok = await transmitReport(item);
+        if (ok) {
+          item.synced = true;
+          syncedCount++;
+        }
+      }
+      saveReports();
+      render();
+      if (syncedCount > 0) {
+        announce(`Synced ${syncedCount} queued hazard report(s) to dispatch server.`);
+      }
+    }
+
+    function updateSyncButton() {
+      const unsyncedCount = reports.filter(r => !r.synced).length;
+      const syncBtn = document.getElementById('sync-queue-btn');
+      if (unsyncedCount > 0) {
+        syncBtn.style.display = 'inline-flex';
+        syncBtn.textContent = `Sync Queued (${unsyncedCount})`;
+      } else {
+        syncBtn.style.display = 'none';
+      }
+    }
+
+    function updateNetworkUI() {
+      const badge = document.getElementById('connection-status');
+      if (navigator.onLine) {
+        badge.classList.remove('offline');
+        badge.innerHTML = '<span aria-hidden="true">●</span> Online — Live Dispatch Active';
+        syncOfflineReports();
+      } else {
+        badge.classList.add('offline');
+        badge.innerHTML = '<span aria-hidden="true">▲</span> Offline — Local Queue Mode';
+        announce('You are offline. Reports will save locally and transmit automatically when signal returns.');
+      }
+    }
+
+    window.addEventListener('online', updateNetworkUI);
+    window.addEventListener('offline', updateNetworkUI);
+    document.getElementById('sync-queue-btn').addEventListener('click', syncOfflineReports);
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.setAttribute('aria-pressed', 'false'));
+        btn.setAttribute('aria-pressed', 'true');
+        activeFilter = btn.dataset.filter;
+        render();
+        announce(`Showing ${activeFilter === 'ALL' ? 'all' : activeFilter} reports.`);
+      });
+    });
+
+    document.getElementById('get-gps-btn').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        announce('GPS geolocation is not supported on this device.');
+        return;
+      }
+      announce('Acquiring vessel GPS coordinates...');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('lat-input').value = pos.coords.latitude.toFixed(5);
+          document.getElementById('lng-input').value = pos.coords.longitude.toFixed(5);
+          announce('Vessel GPS coordinates updated.');
+        },
+        () => {
+          announce('Unable to read GPS signal. Please enter coordinates manually.');
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    });
+
+    document.getElementById('hazard-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const submitBtn = document.getElementById('submit-btn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Transmitting...';
+
+      const formData = new FormData(e.target);
+      const newReport = {
+        id: 'rep-' + Date.now(),
+        category: formData.get('category'),
+        severity: formData.get('severity'),
+        lat: parseFloat(formData.get('lat')),
+        lng: parseFloat(formData.get('lng')),
+        vessel: formData.get('vessel').trim() || 'Anonymous Vessel',
+        notes: formData.get('notes').trim(),
+        timestamp: new Date().toISOString(),
+        confirmations: 1,
+        synced: false
+      };
+
+      const sent = await transmitReport(newReport);
+      newReport.synced = sent;
+
+      reports.unshift(newReport);
+      saveReports();
+      render();
+
+      e.target.reset();
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Transmit Hazard Report';
+
+      if (sent) {
+        announce(`Success: ${newReport.category} report transmitted to dispatch server.`);
+      } else {
+        announce(`Saved offline: ${newReport.category} report queued and will send when signal returns.`);
+      }
+    });
+
+    updateNetworkUI();
+    updateSyncButton();
+    render();
+  </script>
+</body>
+</html>
